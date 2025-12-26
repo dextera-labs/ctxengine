@@ -1,0 +1,34 @@
+# vsearch configuration
+# Single source of truth for all runtime parameters
+
+[server]
+host = "0.0.0.0"
+port = 8080
+read_timeout_ms = 30000
+write_timeout_ms = 30000
+max_concurrent_requests = 1000
+
+[faiss]
+host = "faiss"
+port = 50051
+connect_timeout_ms = 5000
+request_timeout_ms = 10000
+max_retries = 3
+retry_backoff_ms = 100
+
+[index]
+dimension = 768
+metric = "L2"  # L2 | IP (inner product)
+nlist = 100    # number of clusters for IVF
+nprobe = 10    # clusters to search at query time
+use_gpu = true
+gpu_device = 0
+
+[logging]
+level = "info"  # debug | info | warn | error
+format = "json"
+
+[metrics]
+enabled = true
+port = 9090
+path = "/metrics"

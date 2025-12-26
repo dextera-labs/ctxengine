@@ -1,0 +1,53 @@
+services:
+  base:
+    build:
+      context: ..
+      dockerfile: docker/base.Dockerfile
+    image: vsearch-base:latest
+
+  faiss:
+    build:
+      context: ..
+      dockerfile: docker/faiss.Dockerfile
+    depends_on:
+      base:
+        condition: service_completed_successfully
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    ipc: host
+    ulimits:
+      memlock: -1
+      stack: 67108864
+    shm_size: '8gb'
+    volumes:
+      - ../config/vsearch.toml:/etc/vsearch/vsearch.toml:ro
+    ports:
+      - "50051:50051"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:50051/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  server:
+    build:
+      context: ..
+      dockerfile: docker/server.Dockerfile
+    depends_on:
+      faiss:
+        condition: service_healthy
+    volumes:
+      - ../config/vsearch.toml:/etc/vsearch/vsearch.toml:ro
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
